@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI神器 V6</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Microsoft YaHei,sans-serif;background:#0a0f1c;color:#fff}
+header{position:sticky;top:0;background:#111827;padding:15px 20px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:24px;font-weight:700}
+nav button{background:#1f2937;color:#fff;border:none;padding:10px 14px;border-radius:10px;margin-left:8px;cursor:pointer}
+.page{display:none;padding:20px;max-width:1400px;margin:auto}
+.active{display:block}
+.hero{background:linear-gradient(135deg,#1e293b,#312e81);padding:30px;border-radius:24px;margin-bottom:20px}
+.hero h1{font-size:42px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:#141b2d;padding:18px;border-radius:18px;border:1px solid #24304d}
+.card h3{margin-bottom:8px}
+textarea,input,select{width:100%;padding:12px;background:#1f2937;color:#fff;border:none;border-radius:10px}
+.btn{background:#2563eb;color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer}
+.note{background:#141b2d;padding:15px;border-radius:16px;margin-top:12px}
+.actions button{margin-right:6px;margin-top:8px}
+.tag{display:inline-block;background:#312e81;padding:4px 10px;border-radius:20px;font-size:12px;margin-bottom:8px}
+.time{font-size:12px;color:#94a3b8;margin-top:8px}
+.editbox{margin-top:10px}
+@media(max-width:768px){.hero h1{font-size:30px} nav{display:flex;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">AI神器 V6</div>
+<nav>
+<button onclick="showPage('home')">首页</button>
+<button onclick="showPage('brain')">小智</button>
+<button onclick="showPage('tools')">工具</button>
+<button onclick="showPage('work')">工作台</button>
+</nav>
+</header>
+
+<div id="home" class="page active">
+<div class="hero">
+<h1>欢迎回来，观进</h1>
+<p>你的 AI 工作空间</p>
+</div>
+<div class="grid">
+<div class="card"><h3>🧠 小智</h3><p>记录灵感与笔记</p></div>
+<div class="card"><h3>🚀 项目</h3><p>管理待办与计划</p></div>
+<div class="card"><h3>📚 学习</h3><p>整理课程内容</p></div>
+<div class="card"><h3>⭐ 收藏</h3><p>保存重要内容</p></div>
+</div>
+</div>
+
+<div id="brain" class="page">
+<h2>小智 · 第二大脑</h2><br>
+<select id="type">
+<option>灵感</option>
+<option>笔记</option>
+<option>待办</option>
+<option>项目</option>
+</select><br><br>
+<textarea id="content" rows="4" placeholder="记录你的想法..."></textarea><br><br>
+<button class="btn" onclick="addNote()">保存</button>
+<br><br>
+<input id="search" placeholder="搜索..." onkeyup="render()">
+<div id="list"></div>
+</div>
+
+<div id="tools" class="page">
+<h2>AI工具中心</h2><br>
+<div class="grid">
+<div class="card">AI配音</div>
+<div class="card">AI视频</div>
+<div class="card">AI绘图</div>
+<div class="card">小说神器</div>
+<div class="card">无水印解析</div>
+<div class="card">敏感词检测</div>
+</div>
+</div>
+
+<div id="work" class="page">
+<h2>工作台</h2><br>
+<div class="grid">
+<div class="card">最近访问</div>
+<div class="card">我的收藏</div>
+<div class="card">数据备份</div>
+<div class="card">项目管理</div>
+</div>
+</div>
+
+<script>
+function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+let notes=JSON.parse(localStorage.getItem('aiv6')||'[]');
+
+function addNote(){
+const text=document.getElementById('content').value.trim();
+if(!text)return;
+notes.unshift({
+id:Date.now(),
+type:document.getElementById('type').value,
+text:text,
+fav:false,
+time:new Date().toLocaleString()
+});
+localStorage.setItem('aiv6',JSON.stringify(notes));
+document.getElementById('content').value='';
+render();
+}
+
+function save(){
+localStorage.setItem('aiv6',JSON.stringify(notes));
+}
+
+function toggleFav(id){
+let n=notes.find(x=>x.id===id);
+n.fav=!n.fav; save(); render();
+}
+
+function del(id){
+if(confirm('确定删除？')){
+notes=notes.filter(x=>x.id!==id);
+save(); render();
+}
+}
+
+function edit(id){
+let n=notes.find(x=>x.id===id);
+n.edit=true;
+render();
+}
+
+function update(id){
+let n=notes.find(x=>x.id===id);
+n.text=document.getElementById('e'+id).value;
+n.edit=false;
+save(); render();
+}
+
+function render(){
+let kw=(document.getElementById('search')?.value||'').toLowerCase();
+document.getElementById('list').innerHTML=notes.filter(n=>n.text.toLowerCase().includes(kw)).map(n=>`
+<div class="note">
+<div class="tag">${n.type}</div>
+${n.edit ? `
+<div class="editbox">
+<textarea id="e${n.id}">${n.text}</textarea><br><br>
+<button class="btn" onclick="update(${n.id})">保存修改</button>
+</div>
+` : `<div>${n.text}</div>`}
+<div class="time">${n.time}</div>
+<div class="actions">
+<button onclick="toggleFav(${n.id})">${n.fav?'⭐已收藏':'☆收藏'}</button>
+<button onclick="edit(${n.id})">编辑</button>
+<button onclick="del(${n.id})">删除</button>
+</div>
+</div>
+`).join('');
+}
+render();
+</script>
+</body>
+</html>
